@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<title>Linienbild zu SVG</title>
+<meta name="description" content="Wandelt schwarzweiße Linienbilder in SVG um">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Fredoka;font-weight:300 700;src:url(data:font/woff2;base64,/*FONT*/) format("woff2")}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17181c);--ink:light-dark(#15161a,#f3f1ea);--soft:light-dark(#5a5c63,#b0b1b8);--line:light-dark(#d9d9dc,#3a3c44);--band:light-dark(#ffd02e,#e8b800);--act:light-dark(#d3203a,#ff7384);--stage:light-dark(#eceaf2,#0e0f12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Fredoka,"Trebuchet MS",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 320px;overflow-x:clip}
+header{grid-column:1/-1;background:var(--band);color:#15161a;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 20px}
+h1{font-size:28px;line-height:1.05;font-weight:600;margin:0 auto 0 0}
+button,.file{font:inherit;font-weight:500;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid currentColor;background:none;color:inherit;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.file{position:relative}.file input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+header .go{background:#15161a;color:#fff;border-color:#15161a}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid var(--act);outline-offset:2px}
+main{display:flex;flex-direction:column;background:var(--stage)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 16px;align-items:center;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar button{border-width:1px;border-color:var(--line);padding:0 13px}.bar button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar .z{margin-left:auto;display:flex;gap:6px;align-items:center}.bar output{min-width:3.4em;text-align:center}
+#stage{flex:1;overflow:auto;display:flex;padding:16px;cursor:grab;min-height:300px}
+#stage.drag{cursor:grabbing}#stage.over{outline:4px dashed var(--act);outline-offset:-10px}
+#sheet{position:relative;margin:auto;flex:none;background:#fff;box-shadow:0 2px 14px #0003}
+#sheet img{position:absolute;inset:0;width:100%;height:100%;user-select:none;pointer-events:none}
+#sheet[data-v=svg] #src,#sheet[data-v=src] #vec{visibility:hidden}
+#ink,#veil{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#veil{display:none;background:#ffffffb3}#sheet[data-v=both] #veil{display:block}#sheet[data-v=svg] #ink{z-index:1}
+#stage.draw{cursor:crosshair;touch-action:none}#ring{position:fixed;border:2px solid var(--act);border-radius:50%;pointer-events:none;z-index:5}
+[hidden]{display:none!important}.t{display:flex;gap:8px;flex-wrap:wrap;margin-left:8px}
+#netz-info{margin:0;width:100%;font-size:15px}#netz-info:empty{display:none}#adresse{font:inherit;flex:1 1 160px;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 12px}
+#pinsel{flex-wrap:nowrap}#pinsel input{max-width:280px}
+#liste{display:flex;gap:8px;overflow-x:auto;width:100%;padding:3px}#liste button{flex:none;width:132px;height:52px;padding:0 8px 0 4px;gap:8px;justify-content:flex-start;font-size:14px}#liste img{width:40px;height:40px;object-fit:cover;background:#fff;border-radius:6px;flex:none}#liste span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.15;text-align:left;overflow-wrap:anywhere}
+.b{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center}#stand{font-size:15px;color:var(--soft)}
+
+aside{overflow:auto;padding:18px 20px 28px;border-left:1px solid var(--line)}
+aside label{display:block;margin-bottom:18px;font-weight:500}aside label>span{display:flex;justify-content:space-between;gap:8px}
+aside small{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+output{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--act)}
+.ck{display:flex!important;gap:10px;align-items:center;min-height:32px;margin-bottom:8px!important}.ck input{width:22px;height:22px;accent-color:var(--act);flex:none;margin:0}
+input[type=color]{width:64px;height:36px;padding:2px;border:1px solid var(--line);border-radius:8px;background:none}
+select,input[type=number]{font:inherit;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);padding:0 10px;width:100%;margin-top:4px}
+.mm{justify-content:flex-start!important;align-items:center}.mm input{width:110px}
+#farben{list-style:none;margin:0 0 18px;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:15px}#farben li{display:flex;gap:9px;align-items:center}#farben i{width:16px;height:16px;border-radius:4px;border:1px solid var(--soft);flex:none}
+body[data-a=druck] .nl,body:not([data-a=druck]) .nd,body[data-a=linie] .nli0,body[data-a=linie] .nf,body[data-a=linie] .nv,body[data-w=fest] .va,body[data-w=variabel] .fe,body[data-a=flaeche] .nli{display:none!important}
+#neu{background:var(--band);color:#15161a;font-weight:500}#neu span{margin-right:auto}#neu button{border-color:#15161a}#neu-laden{background:#15161a!important;color:#fff}
+#version{margin-top:18px;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}#version button{display:flex;margin:10px 0;color:var(--ink)}#version label{color:var(--ink)}
+#info{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--line);font-size:15px;color:var(--soft)}
+#status{padding:8px 16px;margin:0;background:var(--bg);border-top:1px solid var(--line);font-size:15px;min-height:39px}#status.err{color:var(--act);font-weight:500}
+@media(max-width:680px){html,body{height:auto}body{display:block}#stage{height:62vh;flex:none}aside{border:0}h1{width:100%;font-size:32px}header>*{flex:1 0 auto}}
+</style></head><body>
+<header><h1>Linienbild zu SVG</h1>
+<div class="file" id="pick">Bilder wählen<input id="datei" type="file" accept="image/*" multiple aria-label="Bilder wählen"></div>
+<button id="url" aria-expanded="false" aria-controls="netz">Bild per URL</button><button id="kopie" disabled>SVG kopieren</button><button id="save" class="go" disabled>SVG speichern</button></header>
+<main>
+<div class="bar" id="neu" role="status" hidden><span id="neu-text"></span><button id="neu-laden">Herunterladen</button><button id="neu-weg">Später</button></div>
+<form class="bar" id="netz" hidden><input id="adresse" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/bild.png" aria-label="Adresse des Bildes"><button id="laden">Laden</button><p id="netz-info" role="status"></p></form>
+<div class="bar"><button data-view="src">Original</button><button data-view="svg">SVG</button><button data-view="both">Vergleich</button>
+<div class="t"><button id="radierer" aria-pressed="false">Radierer</button><button id="stift" aria-pressed="false">Stift</button><button id="undo" disabled>Rückgängig</button></div>
+<div class="z"><button id="minus" aria-label="Verkleinern">−</button><output id="zv">100 %</output><button id="plus" aria-label="Vergrößern">+</button><button id="fit">Einpassen</button></div></div>
+<label class="bar" id="pinsel" hidden>Größe <input id="groesse" type="range" min="1" max="120" step="1"><output id="o-groesse"></output></label>
+<div class="bar" id="bilder" hidden><div id="liste"></div><div class="b"><button id="alle"></button><button id="weg">Bild entfernen</button><span id="stand" role="status"></span></div></div>
+<div id="stage" tabindex="0" aria-label="Vorschau"><div id="sheet" data-v="svg"><img id="src" alt="Original"><canvas id="ink"></canvas><div id="veil"></div><img id="vec" alt="SVG-Ergebnis"></div></div><div id="ring" hidden></div>
+<p id="status" role="status">Wird geladen …</p>
+</main>
+<aside>
+<label>Ausgabe<select id="ausgabe"><option value="linie">Laser: Linien abfahren</option><option value="flaeche">Laser: Flächen mit Umriss</option><option value="druck">Bildschirm und Druck</option></select></label>
+<label class="nv">Strichbreite<select id="art"><option value="fest">Fest: überall gleich</option><option value="variabel">Variabel: wie im Original</option></select></label>
+<label class="nli0 fe"><span>Strichstärke <output id="o-breite"></output></span><input id="breite" type="range" min="0.5" max="16" step="0.1"><small>Gilt für alle Linien. Startwert ist die gemessene mittlere Stärke.</small></label>
+<div class="nl">
+<label class="nf va"><span>Dünnste Linie <output id="o-min"></output></span><input id="min" type="range" min="10" max="150" step="5" value="40"><small>Feinere Linien werden verbreitert. 100 % ist die mittlere Strichstärke.</small></label>
+<label class="nf va"><span>Dünner oder dicker <output id="o-dick"></output></span><input id="dick" type="range" min="-60" max="150" step="5" value="0"><small>Ändert alle Striche um denselben Wert.</small></label>
+<label class="nli"><span>Mindestabstand <output id="o-abstand"></output></span><input id="abstand" type="range" min="0" max="150" step="5" value="35"><small>Näher beieinander laufende Linien werden zu einer.</small></label>
+<label class="nli"><span>Kürzeste Linie <output id="o-kurz"></output></span><input id="kurz" type="range" min="0" max="400" step="10" value="80"><small>Kürzere Striche fallen weg.</small></label>
+<ul id="farben"></ul>
+</div>
+<label><span>Glättung <output id="o-glatt"></output></span><input id="glatt" type="range" min="0" max="1.5" step="0.05" value="0.45"><small>Mehr macht Kurven ruhiger, weniger hält kleine Details.</small></label>
+<label><span>Ecken spitz halten <output id="o-ecken"></output></span><input id="ecken" type="range" min="0" max="3" step="0.1" value="0.8"><small>Höher macht auch leicht abgerundete Spitzen scharf.</small></label>
+<label><span>Schwarz-Schwelle <output id="o-schwelle"></output></span><input id="schwelle" type="range" min="-90" max="90" step="5" value="0"><small>Höher nimmt auch graue Linien mit.</small></label>
+<label><span>Flecken entfernen <output id="o-fleck"></output></span><input id="fleck" type="range" min="0" max="80" step="1" value="6"><small>Kleinere Punkte werden ignoriert.</small></label>
+<label class="ck"><input id="flaechen" type="checkbox" checked>Schwarze Flächen füllen (Augen, Nasen)</label>
+<label class="ck nd"><input id="weiss" type="checkbox">Weißer Hintergrund in der SVG</label>
+<label class="ck nd"><input id="farbe" type="color" value="#000000">Linienfarbe</label>
+<button id="reset">Regler zurücksetzen</button>
+<p id="info"></p>
+<div id="version"><span id="v-text"></span><button id="v-suche">Nach Updates suchen</button><label class="ck"><input id="v-auto" type="checkbox" checked>Beim Start prüfen</label><small id="v-info" role="status"></small></div>
+</aside>
+<script id="clipper">
+/*CLIPPER*/
+</script>
+<script id="engine">
+/*TRACER*/
+</script>
+<script>
+/*VERSIONSCRIPT*/
+</script>
+<script id="laser">
+/*LASER*/
+</script>
+<script>
+/*APP*/
+</script></body></html>

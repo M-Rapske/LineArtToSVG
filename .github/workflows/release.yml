@@ -1,0 +1,45 @@
+# Baut die Programme und veröffentlicht sie, sobald ein Tag wie v1.0.1 hochgeladen wird.
+name: Veröffentlichen
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  bauen:
+    strategy:
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - name: Tag und Version in package.json müssen gleich sein
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - run: npm test
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.os }}
+          if-no-files-found: error
+          path: |
+            dist/*.exe
+            dist/*.AppImage
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build && cp app/index.html Linienbild-zu-SVG-Browser.html
+      - uses: actions/download-artifact@v4
+        with: { path: dateien, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dateien/* Linienbild-zu-SVG-Browser.html --title "$GITHUB_REF_NAME" --generate-notes
