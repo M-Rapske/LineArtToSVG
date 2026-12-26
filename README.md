@@ -6,7 +6,7 @@ Wandelt schwarzweiße Linienbilder, zum Beispiel Ausmalbilder, in saubere SVG-Da
 
 ## Herunterladen
 
-Die neueste Version liegt unter **Releases** rechts auf dieser Seite:
+Die neueste Version liegt unter [Releases](https://github.com/M-Rapske/linienbild-zu-svg/releases/latest):
 
 | Datei | Für wen |
 | --- | --- |
@@ -59,6 +59,6 @@ git push --follow-tags
 
 `patch` macht aus 1.0.0 die 1.0.1, `minor` die 1.1.0. GitHub baut danach die Programme und legt die Veröffentlichung an. Alle Nutzer bekommen beim nächsten Start den Hinweis.
 
-## Lizenzen
+## Lizenz
 
-Die verwendeten Bausteine stehen in [THIRD-PARTY.md](THIRD-PARTY.md).
+[MIT](LICENSE), © M-Rapske. Die verwendeten Bausteine stehen in [THIRD-PARTY.md](THIRD-PARTY.md).
