@@ -7,7 +7,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/M-Rapske/linienbild-zu-svg.git"
+    "url": "https://github.com/M-Rapske/LineArtToSVG.git"
   },
   "private": true,
   "main": "app/main.js",

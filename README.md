@@ -6,7 +6,7 @@ Wandelt schwarzweiße Linienbilder, zum Beispiel Ausmalbilder, in saubere SVG-Da
 
 ## Herunterladen
 
-Die neueste Version liegt unter [Releases](https://github.com/M-Rapske/linienbild-zu-svg/releases/latest):
+Die neueste Version liegt unter [Releases](https://github.com/M-Rapske/LineArtToSVG/releases/latest):
 
 | Datei | Für wen |
 | --- | --- |
