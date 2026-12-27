@@ -58,6 +58,7 @@ test('Versionsprüfung wertet die Antwort von GitHub aus', async () => {
 test('app/index.html wird vollständig gebaut', () => {
   execFileSync(process.execPath, [path.join(root, 'build.js')]);
   const h = fs.readFileSync(path.join(root, 'app/index.html'), 'utf8');
-  assert.doesNotMatch(h, /\/\*(CLIPPER|TRACER|LASER|APP|FONT|DEMO|VERSION|REPO|VERSIONSCRIPT)\*\//); assert.doesNotMatch(h, /fonts\.googleapis/);
+  assert.doesNotMatch(h, /\/\*(CLIPPER|TRACER|LASER|APP|FONT|DEMO|VERSION|REPO|VERSIONSCRIPT|LIZENZEN)\*\//); assert.doesNotMatch(h, /fonts\.googleapis/);
+  for (const f of ['LICENSE', 'THIRD-PARTY.md', 'assets/fredoka-LICENSE.txt']) assert.ok(h.includes(fs.readFileSync(path.join(root, f), 'utf8').trim()), f + ' fehlt');
   assert.ok(h.includes("V='" + require('../package.json').version + "'"));
 });

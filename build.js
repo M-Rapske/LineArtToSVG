@@ -7,8 +7,10 @@ const repo = (/github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec((pkg.reposito
 const teile = {
   CLIPPER: lies('node_modules/clipper-lib/clipper.js'), TRACER: lies('src/tracer.js'), LASER: lies('src/laser.js'), VERSIONSCRIPT: lies('src/version.js'),
   APP: lies('src/app.js').replace('/*DEMO*/', () => lies('assets/beispiel.png', 'base64')).replace('/*VERSION*/', pkg.version).replace('/*REPO*/', repo),
+  LIZENZEN: ['LICENSE', 'THIRD-PARTY.md', 'assets/fredoka-LICENSE.txt'].map(f => lies(f).trim()).join('\n\n----------\n\n'),
   FONT: lies('assets/fredoka.woff2', 'base64')
 };
+if (/--!?>/.test(teile.LIZENZEN)) throw new Error('Lizenztext würde den Kommentar beenden');
 let html = lies('src/ui.html');
 for (const [k, v] of Object.entries(teile)) {
   if (/<\/script/i.test(v)) throw new Error(k + ' enthält </script');
