@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),st=$('stage'),sh=$('sheet'),ink=$('ink');
 const DEMO='/*DEMO*/';
-let fitted=true,items=[],cur=null,lastV=false,full=true,traced=false,base=null,gray=null,w=0,h=0,name='',res=null,worker=null,job=0,busy=false,busyFull=false,again=false,zoom=1,auto=true,timer,vurl,surl,dl=null,sent=0,seen=0,tool='',loading=0,batch=null,ready=null;
+let fitted=true,items=[],cur=null,lastV=false,full=true,traced=false,base=null,gray=null,w=0,h=0,name='',res=null,worker=null,job=0,busy=false,busyFull=false,again=false,zoom=1,auto=true,timer,vurl,surl,sent=0,seen=0,tool='',loading=0,batch=null,ready=null;
 const brush={radierer:24,stift:0};
 const de=(v,n=1)=>Number(v).toLocaleString('de-DE',{maximumFractionDigits:n,minimumFractionDigits:0});
 const say=(t,e)=>{$('status').textContent=t;$('status').className=e?'err':''};
@@ -107,7 +107,7 @@ const fromURL=async text=>{let u;try{u=new URL(/^[a-z][a-z0-9+.-]*:/i.test(text.
   const b=await r.blob();if(netz!==c)return;if(/^text\/html/i.test(b.type)){tell('Das ist die Adresse einer Webseite, nicht die des Bildes. Halte das Bild gedrückt und kopiere die Bildadresse.',true);return}
   let n='bild';if(u.protocol!=='data:')try{n=decodeURIComponent(u.pathname.split('/').pop())}catch(e){}n=n.replace(/[\\/:*?"<>|\x00-\x1f]/g,'_').slice(-80)||'bild';
   take([new File([b],n,{type:b.type})]);$('adresse').value='';tell('');netzAuf(false)
- }catch(e){if(netz!==c)return;tell(c.signal.aborted||e.message==='zeit'?'Die Webseite antwortet nicht.':e.message==='groesse'?'Das Bild ist zu groß (über 60 MB).':window.desktop?'Die Adresse ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.':window.claude?.use?'In dieser Ansicht sind Bilder aus dem Netz gesperrt. Nutze die Datei index.html oder speichere das Bild und wähle es aus.':'Diese Webseite lässt das direkte Laden nicht zu, oder es gibt keine Verbindung. Speichere das Bild und wähle es über „Bilder wählen“ aus.',true)
+ }catch(e){if(netz!==c)return;tell(c.signal.aborted||e.message==='zeit'?'Die Webseite antwortet nicht.':e.message==='groesse'?'Das Bild ist zu groß (über 60 MB).':window.desktop?'Die Adresse ist nicht erreichbar. Prüfe die Adresse und deine Internetverbindung.':'Diese Webseite lässt das direkte Laden nicht zu, oder es gibt keine Verbindung. Speichere das Bild und wähle es über „Bilder wählen“ aus.',true)
  }finally{clearTimeout(t);if(netz===c){netz=null;$('laden').disabled=false}}};
 $('url').onclick=()=>{const z=$('netz').hidden;netzAuf(z);if(z){tell('');$('adresse').focus()}};
 $('netz').onsubmit=e=>{e.preventDefault();if($('adresse').value.trim())fromURL($('adresse').value)};
@@ -128,9 +128,7 @@ $('reset').onclick=()=>{for(const[i,v]of Object.entries({...STD,glatt:.45,ecken:
 $('plus').onclick=()=>zoomTo(zoom*1.4);$('minus').onclick=()=>zoomTo(zoom/1.4);$('fit').onclick=fit;
 st.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();const b=st.getBoundingClientRect();zoomTo(zoom*Math.exp(-e.deltaY*.004),e.clientX-b.left,e.clientY-b.top)},{passive:false});
 
-if(window.claude?.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
-const store=async(f,b)=>{if(window.claude?.use){if(!dl){say('Speichern ist in dieser Ansicht nicht verfügbar.',true);return}try{await dl.save({filename:f,data:b});say(f+' gespeichert.')}catch(e){say('Nicht gespeichert.',true)}return}
- if(window.desktop){const r=await window.desktop.speichern(f,new Uint8Array(await b.arrayBuffer()));say(r.abgebrochen?'Nicht gespeichert.':r.fehler?`Speichern fehlgeschlagen (${r.fehler}). Wähle einen anderen Ordner.`:r.name+' gespeichert.',!!r.fehler);return}
+const store=async(f,b)=>{if(window.desktop){const r=await window.desktop.speichern(f,new Uint8Array(await b.arrayBuffer()));say(r.abgebrochen?'Nicht gespeichert.':r.fehler?`Speichern fehlgeschlagen (${r.fehler}). Wähle einen anderen Ordner.`:r.name+' gespeichert.',!!r.fehler);return}
  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=f;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);say(f+' gespeichert.')};
 $('save').onclick=()=>store(name+suffix()+'.svg',new Blob([svg()],{type:'image/svg+xml'}));
 $('kopie').onclick=async()=>{try{await navigator.clipboard.writeText(svg());say('SVG-Code kopiert.')}catch(e){say('Kopieren wurde vom Browser blockiert.',true)}};
@@ -138,8 +136,8 @@ $('kopie').onclick=async()=>{try{await navigator.clipboard.writeText(svg());say(
 /* ---------- Versionsprüfung ---------- */
 {const V='/*VERSION*/',REPO='/*REPO*/',info=(t,e)=>{$('v-info').textContent=t;$('v-info').className=e?'warn':''};let ziel='';
 $('v-text').textContent='Version '+V;
-if(!REPO||window.claude?.use)for(const i of['v-suche','v-info'])$(i).hidden=true;
-if(!REPO||window.claude?.use)$('v-auto').parentNode.hidden=true;
+if(!REPO)for(const i of['v-suche','v-info'])$(i).hidden=true;
+if(!REPO)$('v-auto').parentNode.hidden=true;
 else{const suche=async laut=>{if(laut){$('v-suche').disabled=true;info('Wird geprüft …')}const r=await Version.pruefen(REPO,V);$('v-suche').disabled=false;
  if(r.neu){ziel=r.url;$('neu-text').textContent=`Version ${r.version} ist da. Du hast ${V}.`;$('neu').hidden=false;info(`Version ${r.version} ist verfügbar.`)}else if(laut)info(r.fehler||'Du hast die neueste Version.',!!r.fehler)};
  let an=true;try{an=localStorage.getItem('update-pruefen')!=='nein'}catch(e){}$('v-auto').checked=an;$('v-auto').onchange=()=>{try{localStorage.setItem('update-pruefen',$('v-auto').checked?'ja':'nein')}catch(e){}};

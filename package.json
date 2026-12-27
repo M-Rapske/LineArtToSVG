@@ -1,7 +1,7 @@
 {
   "name": "linienbild-zu-svg",
   "productName": "Linienbild zu SVG",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Wandelt schwarzweiße Linienbilder wie Ausmalbilder in saubere SVG-Dateien um, auch für den Laser",
   "author": "M-Rapske",
   "license": "MIT",
