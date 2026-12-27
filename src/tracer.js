@@ -315,7 +315,17 @@ function trace(gray, w, h, options, progress) {
   const lines = mask.slice(); if (hasFill) for (let i = 0; i < lines.length; i++) if (region[i]) lines[i] = 0;
 
   say('Mittellinien berechnen');
-  const { m: sk, list, N } = skeletonize(lines, W, H);
+  const skel = skeletonize(lines, W, H), { m: sk, N } = skel; let list = skel.list;
+  /* Punkte (Sommersprossen, kleine Augen) haben keine Mittellinie: Vom Skelett bleibt höchstens ein
+   * Rest. Sie werden deshalb in ihrer echten Form als kleine Flächen ausgegeben. */
+  const spots = new Uint8Array(W * H); let hasSpot = false;
+  components(lines, W, H, 1, c => {
+    let a = W, b = H, d = 0, e = 0, mx = 0, n = 0; for (const p of c) { const x = p % W, y = (p / W) | 0; if (x < a) a = x; if (x > d) d = x; if (y < b) b = y; if (y > e) e = y; if (D[p] > mx) mx = D[p]; n += sk[p]; }
+    const thickness = 2 * mx - 1, long = Math.max(d - a, e - b) + 1;
+    if (thickness > 4.2 * lw || (n > 2 && long > 1.5 * thickness)) return;
+    hasSpot = true; for (const p of c) { spots[p] = 1; sk[p] = 0; }
+  });
+  if (hasSpot) list = list.filter(p => sk[p]);
   if (list.length > 50) { const v = list.map(p => D[p]).sort((a, b) => a - b); lw = Math.max(1.5, 2 * v[v.length >> 1] - 1); }
   const xy = p => [p % W, (p / W) | 0];
 
@@ -540,6 +550,11 @@ function trace(gray, w, h, options, progress) {
     list.push(toPath(toSections(P, true, cs, sig * .7 / fine, gap), true, sink));
   } };
   if (hasFill) trail(region, b => geo.fills.push(b), fillPaths, 1.2, .35, 2, 4, 1);
+  if (hasSpot) for (const L of contours(spots, W, H, G, T)) { // fein abtasten, sonst schrumpft die Glättung kleine Punkte
+    const Q = L.map(p => [p[0] - .5, p[1] - .5]), len = plen(Q.concat([Q[0]])), P = gauss(resample(Q, Math.min(step, len / 32), true), 1.2, true);
+    const cs = findCorners(P, true, Math.max(40, o.cornerAngle), 2, 4, o.cornerRadius * .35 * Math.min(lw, len / (2 * Math.PI)));
+    const d = toPath(toSections(P, true, cs, Math.min(1, sig * .7), 1), true, b => geo.fills.push(b)); if (d) fillPaths.push(d);
+  }
   if (o.variable) { say('Strichbreiten übernehmen'); geo.outline = []; trail(mask, b => geo.outline.push(b), outPaths, .7, .35, 3, 6, 2, true, .6); }
   const measured = lw / S, sw = o.strokeWidth || Math.round(measured * 100) / 100;
   let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">\n`;

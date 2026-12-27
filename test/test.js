@@ -18,6 +18,21 @@ test('Sternspitzen bleiben in jeder Lage spitz', async () => {
     P.forEach((p, i) => { const d = Math.min(...e.map(q => Math.hypot(q[0] - p[0], q[1] - p[1]))); assert.ok(d < lw * .45, `Strich ${lw}, Drehung ${r}, Ecke ${i}: ${d.toFixed(1)} px daneben`); });
   }
 });
+test('Punkte bleiben in jeder Größe erhalten, auch für den Laser', () => {
+  for (const f of [.7, 1, 1.5, 2, 3, 3.5, 5]) for (const fills of [true, false]) {
+    if (!fills && f > 4) continue; // große Flächen sind dann ausdrücklich abgewählt
+    const W = 400, H = 300, lw = 8, g = new Uint8Array(W * H).fill(255), P = [], R = f * lw / 2;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) P.push([80 + i * 80 + i * .3, 70 + j * 80 + j * .4]);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const e = Math.min(x, y, W - 1 - x, H - 1 - y); if (e >= 10 && e < 10 + lw) g[y * W + x] = 0;
+      for (const p of P) { const c = Math.max(0, Math.min(1, R + .5 - Math.hypot(x + .5 - p[0], y + .5 - p[1]))); if (c) g[y * W + x] = 255 * (1 - c); }
+    }
+    const r = trace(g, W, H, { fills }), wo = `Größe ${f}, Flächen ${fills}`;
+    assert.equal(r.stats.paths, 1, wo); assert.equal(r.geo.fills.length, P.length, wo);
+    for (const p of P) assert.ok(r.geo.fills.some(b => b.every(c => Math.abs(Math.hypot(c[0][0] - p[0], c[0][1] - p[1]) - R) < .15 * R + .3)), wo + ': Lage oder Durchmesser falsch');
+    const l = build(r.geo, W, H, { mode: 'linie' }); assert.equal(l.stats.outlines, P.length, wo);
+  }
+});
 test('Leeres Bild ergibt keine Linien', () => { const r = trace(new Uint8Array(6400).fill(255), 80, 80, {}); assert.equal(r.stats.paths + r.stats.fills, 0); });
 test('Laser-Ausgabe hat Maße und getrennte Farben', () => {
   const r = trace(rahmen(), 120, 100, {}), l = build(r.geo, r.w, r.h, { mode: 'linie', widthMm: 60 }), f = build(r.geo, r.w, r.h, { mode: 'flaeche', widthMm: 60, strokeMm: 4 });
